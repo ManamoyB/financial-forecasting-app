@@ -1,0 +1,152 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { RefreshCwIcon, ActivityIcon, AlertCircleIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Spinner } from '@/components/ui/spinner'
+import { IndexSelector } from '@/components/index-selector'
+import { PredictionCard } from '@/components/prediction-card'
+import { VolatilityBand } from '@/components/volatility-band'
+import { TrendChart } from '@/components/trend-chart'
+
+interface PredictionData {
+  index: string
+  next_day_return: number
+  volatility_band: [number, number]
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW'
+  trend_data: Array<{ date: string; value: number }>
+  last_updated: string
+}
+
+export function Dashboard() {
+  const [selectedIndex, setSelectedIndex] = useState('NIFTY50')
+  const [prediction, setPrediction] = useState<PredictionData | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchPrediction = useCallback(async (indexName: string) => {
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const response = await fetch('/api/predict', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ index_name: indexName }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch prediction')
+      }
+
+      const data = await response.json()
+      setPrediction(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred')
+      setPrediction(null)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchPrediction(selectedIndex)
+  }, [selectedIndex, fetchPrediction])
+
+  const handleIndexChange = (value: string) => {
+    setSelectedIndex(value)
+  }
+
+  const handleRefresh = () => {
+    fetchPrediction(selectedIndex)
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Controls */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <IndexSelector
+            value={selectedIndex}
+            onChange={handleIndexChange}
+            disabled={isLoading}
+          />
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleRefresh}
+            disabled={isLoading}
+            aria-label="Refresh prediction"
+          >
+            <RefreshCwIcon className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+        {prediction && (
+          <p className="text-sm text-muted-foreground">
+            Last updated: {new Date(prediction.last_updated).toLocaleTimeString('en-IN')}
+          </p>
+        )}
+      </div>
+
+      {/* Loading State */}
+      {isLoading && (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <Spinner className="h-8 w-8 text-primary" />
+            <p className="mt-4 text-sm text-muted-foreground">
+              Generating AI prediction for {selectedIndex}...
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Error State */}
+      {error && !isLoading && (
+        <Card className="border-destructive/50">
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+              <AlertCircleIcon className="h-6 w-6" />
+            </div>
+            <p className="mt-4 font-medium text-destructive">{error}</p>
+            <Button variant="outline" className="mt-4 bg-transparent" onClick={handleRefresh}>
+              Try Again
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Prediction Results */}
+      {prediction && !isLoading && !error && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <PredictionCard
+            nextDayReturn={prediction.next_day_return}
+            confidence={prediction.confidence}
+            indexName={prediction.index}
+          />
+          <VolatilityBand band={prediction.volatility_band} />
+          <TrendChart
+            data={prediction.trend_data}
+            indexName={prediction.index}
+            volatilityBand={prediction.volatility_band}
+          />
+        </div>
+      )}
+
+      {/* Disclaimer */}
+      <Card className="bg-muted/50">
+        <CardContent className="flex items-start gap-3 py-4">
+          <ActivityIcon className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            <strong>Disclaimer:</strong> The predictions shown are generated by AI models for
+            informational purposes only and should not be considered as financial advice. Past
+            performance is not indicative of future results. Always consult with a qualified
+            financial advisor before making investment decisions.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
