@@ -16,10 +16,14 @@ interface IndexSelectorProps {
 }
 
 export function IndexSelector({ value, onChange, disabled }: IndexSelectorProps) {
+  const selectedIndex = INDICES.find((i) => i.value === value)
+  
   return (
     <Select value={value} onValueChange={(v) => onChange(v as IndexType)} disabled={disabled}>
       <SelectTrigger className="w-[200px]">
-        <SelectValue placeholder="Select an index" />
+        <SelectValue placeholder="Select an index">
+          {selectedIndex?.label ?? value}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {INDICES.map((index) => (
