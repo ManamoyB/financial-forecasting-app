@@ -1,0 +1,22 @@
+{
+  "name": "MarketSight - AI Stock Predictions",
+  "short_name": "MarketSight",
+  "description": "AI-powered predictions for Indian stock market indices",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e1b4b",
+  "theme_color": "#1e1b4b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

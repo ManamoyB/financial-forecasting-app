@@ -7,33 +7,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-const INDICES = [
-  { value: 'NIFTY50', label: 'NIFTY 50' },
-  { value: 'SENSEX', label: 'BSE SENSEX' },
-  { value: 'NIFTY BANK', label: 'NIFTY Bank' },
-  { value: 'IT', label: 'NIFTY IT' },
-  { value: 'MIDCAP', label: 'NIFTY Midcap 100' },
-  { value: 'SMALLCAP', label: 'NIFTY Smallcap 100' },
-  { value: 'METAL', label: 'NIFTY Metal' },
-]
+import { INDICES, type IndexType } from '@/lib/types'
 
 interface IndexSelectorProps {
-  value: string
-  onChange: (value: string) => void
+  value: IndexType
+  onChange: (value: IndexType) => void
   disabled?: boolean
 }
 
 export function IndexSelector({ value, onChange, disabled }: IndexSelectorProps) {
+  const selectedIndex = INDICES.find((i) => i.value === value)
+  
   return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger className="w-[220px]">
-        <SelectValue placeholder="Select an index" />
+    <Select value={value} onValueChange={(v) => onChange(v as IndexType)} disabled={disabled}>
+      <SelectTrigger className="w-[200px]">
+        <SelectValue placeholder="Select an index">
+          {selectedIndex?.label ?? value}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {INDICES.map((index) => (
           <SelectItem key={index.value} value={index.value}>
-            {index.label}
+            <div className="flex flex-col items-start">
+              <span>{index.label}</span>
+              <span className="text-xs text-muted-foreground">{index.description}</span>
+            </div>
           </SelectItem>
         ))}
       </SelectContent>
